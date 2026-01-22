@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chiến Lược Tái Cấu Trúc Lương Thưởng & Hệ Sinh Thái Hunter-Farmer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brandOrange: '#FF9800',
+                        brandGreen: '#009688',
+                        brandBlue: '#1a237e',
+                        brandIndigo: '#5C6BC0',
+                        darkBg: '#050505',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        oswald: ['Oswald', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root { --slide-width: 92vw; --slide-height: 82vh; }
+        body { background-color: #000; overflow: hidden; color: white; font-family: 'Inter', sans-serif; }
+        .ken-burns { animation: kenburns 40s infinite alternate; }
+        @keyframes kenburns { 0% { transform: scale(1); } 100% { transform: scale(1.15) translate(-1%, -1%); } }
+        .glass-card { background: rgba(255, 255, 255, 0.07); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7); }
+        .slide-container { width: var(--slide-width); height: var(--slide-height); margin: auto; position: relative; z-index: 10; display: flex; align-items: center; justify-content: center; }
+        .slide { position: absolute; inset: 0; opacity: 0; pointer-events: none; transform: translateX(30px); transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; justify-content: center; padding: 3rem; }
+        .slide.active { opacity: 1; pointer-events: auto; transform: translateX(0); }
+        .build-item { opacity: 0; transform: translateY(15px); transition: all 0.5s ease-out; }
+        .build-item.visible { opacity: 1; transform: translateY(0); }
+        #spotlight { position: fixed; inset: 0; background: rgba(0,0,0,0.9); pointer-events: none; z-index: 9999; opacity: 0; transition: opacity 0.3s; }
+        .btn-control { background: rgba(255,255,255,0.1); backdrop-filter: blur(5px); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .btn-control:hover { background: #FF9800; transform: scale(1.1); }
+        #message-box { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 10000; background: #FF9800; color: white; padding: 10px 20px; border-radius: 5px; display: none; }
+        .page-num { position: absolute; bottom: 20px; right: 40px; font-size: 12px; color: rgba(255,255,255,0.3); font-family: 'Oswald'; }
+        [contenteditable]:focus { outline: 2px solid #FF9800; background: rgba(255,255,255,0.05); border-radius: 4px; }
+    </style>
+</head>
+<body class="h-screen w-screen flex items-center justify-center select-none">
+
+    <!-- Cinematic Background -->
+    <div class="fixed inset-0 z-0 overflow-hidden">
+        <div id="bg-image" class="w-full h-full ken-burns bg-cover bg-center transition-all duration-1000" style="background-image: linear-gradient(rgba(26, 35, 126, 0.85), rgba(5, 5, 5, 0.95)), url('https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&q=80&w=2000');"></div>
+    </div>
+
+    <!-- Spotlight Layer -->
+    <div id="spotlight"></div>
+    <div id="message-box"></div>
+
+    <!-- Main Presentation Stage -->
+    <div id="presentation-stage" class="slide-container">
+        
+        <!-- PHẦN 1: BỐI CẢNH & CHIẾN LƯỢC -->
+        
+        <!-- SLIDE 1: TIÊU ĐỀ -->
+        <div class="slide active glass-card rounded-3xl text-center" data-bg="https://images.unsplash.com/photo-1497215728101-856f4ea42174" data-notes="Bắt đầu buổi tư vấn. Chúng ta không chỉ thay đổi lương, chúng ta đang tái thiết kế cỗ máy tăng trưởng.">
+            <h4 class="font-oswald text-brandOrange tracking-[0.3em] mb-4 uppercase build-item">Phòng Thí Nghiệm Chiến Lược 2024</h4>
+            <h1 contenteditable="true" class="text-7xl font-oswald font-bold leading-tight mb-6 build-item">TÁI CẤU TRÚC 1% HOA HỒNG: <br> <span class="text-brandGreen">SỨC MẠNH CỦA SỰ CỘNG SINH</span></h1>
+            <div class="w-24 h-1 bg-brandOrange mx-auto mb-8 build-item"></div>
+            <p contenteditable="true" class="text-xl max-w-3xl mx-auto text-slate-300 leading-relaxed build-item">Chuyển đổi từ mô hình "Săn bắn đơn độc" sang "Hệ sinh thái khép kín" nhằm tối ưu hóa vòng đời khách hàng (LTV).</p>
+            <p class="page-num">Slide 1</p>
+        </div>
+
+        <!-- SLIDE 2: MỤC TIÊU CHIẾN LƯỢC -->
+        <div class="slide glass-card rounded-3xl" data-bg="https://images.unsplash.com/photo-1454165833767-02305511ec83">
+            <h2 class="text-4xl font-oswald font-bold mb-10 border-l-8 border-brandGreen pl-6 uppercase">Mục tiêu đạt được sau báo cáo</h2>
+            <div class="grid grid-cols-2 gap-10">
+                <div class="space-y-8">
+                    <div class="build-item">
+                        <h3 class="text-brandOrange font-bold text-lg mb-2">1. Định nghĩa lại "Điểm chạm" khách hàng</h3>
+                        <p class="text-slate-300 text-sm">Phân tích vì sao Sales cần CVDV để bảo vệ uy tín và tạo nguồn Referral (giới thiệu) bền vững.</p>
+                    </div>
+                    <div class="build-item">
+                        <h3 class="text-brandOrange font-bold text-lg mb-2">2. Áp dụng chuẩn xác Mô hình Lương 3P</h3>
+                        <p class="text-slate-300 text-sm">Cụ thể hóa Điều 4 Quy chế 2024 vào thực tế: Cách tính P1 (Cứng), P2 (Năng lực) và P3 (Biến đổi từ 1% hoa hồng).</p>
+                    </div>
+                </div>
+                <div class="space-y-8">
+                    <div class="build-item">
+                        <h3 class="text-brandOrange font-bold text-lg mb-2">3. Làm chủ bộ KPI "Gatekeeper"</h3>
+                        <p class="text-slate-300 text-sm">Thiết lập các rào chắn chất lượng để 1% hoa hồng thực sự là đòn bẩy hiệu suất, không phải là chi phí phát sinh.</p>
+                    </div>
+                    <div class="build-item">
+                        <h3 class="text-brandOrange font-bold text-lg mb-2">4. Lộ trình Chuyển đổi Tâm lý</h3>
+                        <p class="text-slate-300 text-sm">Kỹ thuật giao tiếp để Sales chấp nhận "buông" 1% hoa hồng mà không cảm thấy bị tước đoạt.</p>
+                    </div>
+                </div>
+            </div>
+            <p class="page-num">Slide 2</p>
+        </div>
+
+        <!-- SLIDE 3: PHÂN TÍCH TỔNG QUAN (MAP) -->
+        <div class="slide glass-card rounded-3xl p-12" data-bg="https://images.unsplash.com/photo-1551288049-bbda38a594a0">
+            <h2 class="text-3xl font-oswald font-bold mb-6 text-center text-brandGreen">SƠ ĐỒ TỔNG QUAN: CHIẾN LƯỢC 1%</h2>
+            <div class="flex items-center justify-center h-full">
+                <div class="relative w-full max-w-5xl h-96 build-item">
+                    <svg viewBox="0 0 1000 400" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" style="stop-color:#FF9800;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#009688;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                        <!-- Thách thức -->
+                        <rect x="50" y="50" width="220" height="100" rx="15" fill="rgba(255,152,0,0.1)" stroke="#FF9800" stroke-width="2"/>
+                        <text x="160" y="100" fill="white" font-size="14" text-anchor="middle" font-weight="bold">THÁCH THỨC</text>
+                        <text x="160" y="125" fill="#FF9800" font-size="12" text-anchor="middle">Sales quá tải - CSI sụt giảm</text>
+                        
+                        <!-- Chuyển dịch -->
+                        <path d="M270 100 L430 100" stroke="url(#grad1)" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+                        <text x="350" y="90" fill="white" font-size="12" text-anchor="middle">Trích 1% Hoa hồng</text>
+
+                        <!-- Giải pháp -->
+                        <rect x="440" y="50" width="220" height="100" rx="15" fill="rgba(0,150,136,0.1)" stroke="#009688" stroke-width="2"/>
+                        <text x="550" y="100" fill="white" font-size="14" text-anchor="middle" font-weight="bold">GIẢI PHÁP 3P</text>
+                        <text x="550" y="125" fill="#009688" font-size="12" text-anchor="middle">P1+P2 (CVDV) + P3 (1%)</text>
+
+                        <!-- Kết quả -->
+                        <path d="M660 100 L820 100" stroke="#5C6BC0" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+                        <rect x="830" y="50" width="120" height="100" rx="15" fill="rgba(92,107,192,0.1)" stroke="#5C6BC0" stroke-width="2"/>
+                        <text x="890" y="100" fill="white" font-size="14" text-anchor="middle" font-weight="bold">WOW!</text>
+                        <text x="890" y="125" fill="#5C6BC0" font-size="12" text-anchor="middle">LTV Khách hàng tăng</text>
+
+                        <!-- Vòng lặp Referral -->
+                        <path d="M890 150 Q890 350 160 350 Q160 150 160 150" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="2" stroke-dasharray="5,5"/>
+                        <text x="525" y="340" fill="rgba(255,255,255,0.5)" font-size="12" text-anchor="middle">VÒNG LẶP GIỚI THIỆU KHÁCH HÀNG (REFERRAL CYCLE)</text>
+                    </svg>
+                </div>
+            </div>
+            <p class="page-num">Slide 3</p>
+        </div>
+
+        <!-- PHẦN 2: THIẾT KẾ LƯƠNG 3P DỰA TRÊN QUY CHẾ 2024 -->
+
+        <!-- SLIDE 4: PHÂN TÍCH HUNTER VS FARMER -->
+        <div class="slide glass-card rounded-3xl" data-bg="https://images.unsplash.com/photo-1542744173-8e7e53415bb0">
+            <h2 class="text-3xl font-oswald font-bold mb-8 uppercase text-brandOrange">1. Phân tích vai trò: Hunter vs Farmer</h2>
+            <div class="grid grid-cols-2 gap-8">
+                <div class="p-8 bg-black/40 border border-brandOrange/30 rounded-2xl build-item">
+                    <h3 class="text-xl font-bold mb-4 text-brandOrange">THE HUNTER (Nhân viên Kinh doanh)</h3>
+                    <ul class="space-y-3 text-sm text-slate-300">
+                        <li><strong>Mục tiêu:</strong> Khai phá khách hàng mới.</li>
+                        <li><strong>Tâm thế:</strong> Chinh phục (Transaction-focused).</li>
+                        <li><strong>Thách thức:</strong> "Bỏ rơi" khách sau khi ký hợp đồng do áp lực doanh số mới.</li>
+                        <li class="pt-4 text-white italic">=> Việc trích 1% giúp Sales "mua" được sự an tâm và thời gian để tiếp tục đi săn.</li>
+                    </ul>
+                </div>
+                <div class="p-8 bg-black/40 border border-brandGreen/30 rounded-2xl build-item">
+                    <h3 class="text-xl font-bold mb-4 text-brandGreen">THE FARMER (Cố vấn Dịch vụ)</h3>
+                    <ul class="space-y-3 text-sm text-slate-300">
+                        <li><strong>Mục tiêu:</strong> Duy trì và gia tăng giá trị.</li>
+                        <li><strong>Tâm thế:</strong> Chăm sóc (Relationship-focused).</li>
+                        <li><strong>Thách thức:</strong> Cần động lực tài chính mạnh mẽ để coi xe của Sales như xe của mình.</li>
+                        <li class="pt-4 text-white italic">=> 1% hoa hồng là "sợi dây" gắn kết trách nhiệm trực tiếp với thành quả của Sales.</li>
+                    </ul>
+                </div>
+            </div>
+            <p class="page-num">Slide 4</p>
+        </div>
+
+        <!-- SLIDE 5: CHI TIẾT LƯƠNG 3P THEO ĐIỀU 4 QUY CHẾ -->
+        <div class="slide glass-card rounded-3xl" data-bg="https://images.unsplash.com/photo-1554224155-1696413565d3">
+            <h2 class="text-3xl font-oswald font-bold mb-10 text-center uppercase">Thiết kế Lương 3P cho Cố vấn Dịch vụ</h2>
+            <div class="grid grid-cols-3 gap-6">
+                <!-- P1 -->
+                <div class="p-6 bg-brandBlue/20 border-t-4 border-brandBlue rounded-b-xl build-item">
+                    <h3 class="font-bold text-lg mb-2">P1 - POSITION</h3>
+                    <p class="text-[10px] text-slate-400 mb-4">(Điều 4.1: Lương cơ bản theo HĐLĐ)</p>
+                    <p class="text-sm text-slate-200">Đảm bảo mức sống tối thiểu. Dùng làm căn cứ đóng BHXH.</p>
+                    <div class="mt-6 text-xl font-bold">5 - 7 TRIỆU</div>
+                </div>
+                <!-- P2 -->
+                <div class="p-6 bg-brandOrange/20 border-t-4 border-brandOrange rounded-b-xl build-item">
+                    <h3 class="font-bold text-lg mb-2">P2 - PERSON</h3>
+                    <p class="text-[10px] text-slate-400 mb-4">(Điều 4.2: Lương hiệu quả năng lực)</p>
+                    <p class="text-sm text-slate-200">Trả cho bằng cấp, chứng chỉ kỹ thuật và thái độ phục vụ khách hàng.</p>
+                    <div class="mt-6 text-xl font-bold">+ 3 - 5 TRIỆU</div>
+                </div>
+                <!-- P3 -->
+                <div class="p-6 bg-brandGreen/20 border-t-4 border-brandGreen rounded-b-xl build-item">
+                    <h3 class="font-bold text-lg mb-2">P3 - PERFORMANCE</h3>
+                    <p class="text-[10px] text-slate-400 mb-4">(Điều 4.3 & Điều 10: Thưởng KPI)</p>
+                    <p class="text-sm text-slate-200 font-bold text-brandGreen">ĐỊNH LƯỢNG TỪ 1% HOA HỒNG.</p>
+                    <p class="text-[10px] mt-2">Biến phí theo doanh thu dịch vụ thực tế.</p>
+                    <div class="mt-6 text-xl font-bold">KHÔNG GIỚI HẠN</div>
+                </div>
+            </div>
+            <p class="page-num">Slide 5</p>
+        </div>
+
+        <!-- SLIDE 6: CHI TIẾT P2 - KHUNG NĂNG LỰC CVDV -->
+        <div class="slide glass-card rounded-3xl" data-bg="https://images.unsplash.com/photo-1581092160562-40aa08e78837">
+            <h2 class="text-3xl font-oswald font-bold mb-8 uppercase border-l-8 border-brandOrange pl-6">Phân tích sâu P2: Khung năng lực CVDV</h2>
+            <div class="grid grid-cols-2 gap-12">
+                <div class="space-y-6 build-item">
+                    <div class="flex gap-4 items-center">
+                        <div class="w-12 h-12 bg-brandOrange rounded-full flex items-center justify-center font-bold">A</div>
+                        <div>
+                            <h4 class="font-bold">Kỹ thuật & Chuyên môn (40%)</h4>
+                            <p class="text-xs text-slate-400">Khả năng chẩn đoán lỗi xe nhanh, tư vấn đúng gói bảo trì.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-4 items-center">
+                        <div class="w-12 h-12 bg-brandOrange rounded-full flex items-center justify-center font-bold">B</div>
+                        <div>
+                            <h4 class="font-bold">Giao tiếp & Thuyết phục (40%)</h4>
+                            <p class="text-xs text-slate-400">Kỹ năng xử lý từ chối, giải thích thuật ngữ kỹ thuật sang ngôn ngữ bình dân.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-4 items-center">
+                        <div class="w-12 h-12 bg-brandOrange rounded-full flex items-center justify-center font-bold">C</div>
+                        <div>
+                            <h4 class="font-bold">Quy trình & Kỷ luật (20%)</h4>
+                            <p class="text-xs text-slate-400">Tuân thủ quy trình bàn giao xe, nhập liệu hệ thống chuẩn xác.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-black/40 p-6 rounded-2xl build-item border border-white/10">
+                    <h4 class="text-brandOrange font-bold mb-4">Ví dụ thực tế:</h4>
+                    <p class="text-sm italic text-slate-300">"CVDV Nguyễn Văn A có bằng Kỹ sư (P2 bậc cao) sẽ có lương cứng cao hơn CVDV mới ra trường 2 triệu đồng, dù cùng làm một vị trí. Điều này tạo động lực học tập theo Điều 4.2 của Quy chế."</p>
+                </div>
+            </div>
+            <p class="page-num">Slide 6</p>
+        </div>
+
+        <!-- SLIDE 7: MÔ PHỎNG THU NHẬP (DYNAMICAL CHART) -->
+        <div class="slide glass-card rounded-3xl p-12" data-bg="https://images.unsplash.com/photo-1551288049-bbda38a594a0">
+            <div class="flex gap-8 h-full">
+                <div class="w-1/3 space-y-8">
+                    <h2 class="text-2xl font-oswald font-bold uppercase text-brandGreen">Mô phỏng đòn bẩy 1%</h2>
+                    <div class="space-y-4">
+                        <label class="block text-sm">Doanh số chi nhánh (Triệu VNĐ)</label>
+                        <input type="range" id="revSlider" min="100" max="3000" value="1000" class="w-full accent-brandGreen">
+                        <div id="revVal" class="text-brandGreen font-bold text-2xl">1,000,000,000 VNĐ</div>
+                    </div>
+                    <div class="p-6 bg-brandGreen/20 rounded-xl border border-brandGreen/40">
+                        <div class="text-xs text-slate-400 mb-1 italic">Phần hoa hồng CVDV nhận (1%):</div>
+                        <div id="commissionVal" class="text-3xl font-bold text-white">10.0 TRIỆU</div>
+                        <div class="text-[10px] mt-4 text-slate-400">* Chưa bao gồm lương cứng P1+P2</div>
+                    </div>
+                </div>
+                <div class="w-2/3 bg-black/40 rounded-2xl p-6 border border-white/10">
+                    <canvas id="incomeChart"></canvas>
+                </div>
+            </div>
+            <p class="page-num">Slide 7</p>
+        </div>
+
+        <!-- PHẦN 3: KPI GATEKEEPER & CÔNG CỤ QUẢN TRỊ -->
+
+        <!-- SLIDE 8: BỘ KPI GATEKEEPER -->
+        <div class="slide glass-card rounded-3xl" data-bg="https://images.unsplash.com/photo-1507537297725-24a1c029d3ca">
+            <h2 class="text-3xl font-oswald font-bold mb-10 text-center uppercase text-brandIndigo">Bộ KPI "Gatekeeper" bảo vệ 1% hoa hồng</h2>
+            <div class="grid grid-cols-2 gap-8">
+                <div class="space-y-4 build-item">
+                    <div class="p-4 bg-white/5 rounded-lg border-l-4 border-brandIndigo">
+                        <h4 class="font-bold text-sm uppercase">1. Chỉ số CSI (Customer Satisfaction Index)</h4>
+                        <p class="text-xs text-slate-400">Target: > 9.0/10. Nếu dưới 8.0, hoa hồng 1% bị khấu trừ 50%.</p>
+                    </div>
+                    <div class="p-4 bg-white/5 rounded-lg border-l-4 border-brandIndigo">
+                        <h4 class="font-bold text-sm uppercase">2. Tỷ lệ quay lại (Retention Rate)</h4>
+                        <p class="text-xs text-slate-400">Khách hàng cũ quay lại bảo dưỡng lần 2, 3. Chứng minh năng lực "Farmer".</p>
+                    </div>
+                    <div class="p-4 bg-white/5 rounded-lg border-l-4 border-brandIndigo">
+                        <h4 class="font-bold text-sm uppercase">3. Doanh thu phụ tùng/Phụ kiện thêm</h4>
+                        <p class="text-xs text-slate-400">Up-sell thông qua tư vấn kỹ thuật chuyên sâu.</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-center build-item">
+                    <div class="text-center p-10 bg-brandIndigo/20 rounded-full border-4 border-brandIndigo/50 shadow-2xl">
+                        <p class="text-xs uppercase tracking-widest text-brandIndigo font-bold">Nguyên tắc vàng</p>
+                        <h3 class="text-4xl font-oswald font-bold my-2">NO KPI<br>NO BONUS</h3>
+                        <p class="text-[10px] text-slate-400 italic">Dựa trên Điều 10 của Quy chế</p>
+                    </div>
+                </div>
+            </div>
+            <p class="page-num">Slide 8</p>
+        </div>
+
+        <!-- SLIDE 9: CASE STUDY ĐÚNG/SAI -->
+        <div class="slide glass-card rounded-3xl" data-bg="https://images.unsplash.com/photo-1552664730-d307ca884978">
+            <h2 class="text-3xl font-oswald font-bold mb-8 uppercase">Phòng thí nghiệm thực tế: Case Study</h2>
+            <div class="grid grid-cols-2 gap-8 h-full">
+                <!-- Case Sai -->
+                <div class="p-6 bg-rose-900/20 border border-rose-500/30 rounded-2xl build-item">
+                    <div class="flex items-center gap-2 mb-4 text-rose-500">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                        <h4 class="font-bold uppercase">Triển khai sai (Fail)</h4>
+                    </div>
+                    <p class="text-xs text-slate-300 mb-4">Cắt 1% của Sales nhưng CVDV chỉ nhận lương cứng, hoa hồng đổ về quỹ chung chi nhánh.</p>
+                    <p class="text-xs font-bold text-rose-400">Hậu quả:</p>
+                    <ul class="text-[10px] list-disc pl-4 space-y-1 text-slate-400">
+                        <li>Sales cảm thấy bị bóc lột công sức.</li>
+                        <li>CVDV làm việc hời hợt vì không có quyền lợi trực tiếp.</li>
+                        <li>Khách hàng bị bỏ rơi giữa hai dòng nước.</li>
+                    </ul>
+                </div>
+                <!-- Case Đúng -->
+                <div class="p-6 bg-emerald-900/20 border border-emerald-500/30 rounded-2xl build-item">
+                    <div class="flex items-center gap-2 mb-4 text-emerald-500">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                        <h4 class="font-bold uppercase">Triển khai đúng (Win)</h4>
+                    </div>
+                    <p class="text-xs text-slate-300 mb-4">Sales giới thiệu khách cho CVDV bằng "Phiếu bàn giao". CVDV hưởng 1% hoa hồng dựa trên độ hài lòng của khách.</p>
+                    <p class="text-xs font-bold text-emerald-400">Kết quả:</p>
+                    <ul class="text-[10px] list-disc pl-4 space-y-1 text-slate-400">
+                        <li>Sales rảnh tay đi chốt deal mới.</li>
+                        <li>CVDV coi khách hàng như "tài sản" cần chăm sóc kỹ.</li>
+                        <li>Khách hàng cảm nhận được sự chuyên nghiệp, quay lại chi thêm tiền.</li>
+                    </ul>
+                </div>
+            </div>
+            <p class="page-num">Slide 9</p>
+        </div>
+
+        <!-- SLIDE 10: CÔNG CỤ THỰC THI (FORMS) -->
+        <div class="slide glass-card rounded-3xl" data-bg="https://images.unsplash.com/photo-1517048676732-d65bc937f952">
+            <h2 class="text-3xl font-oswald font-bold mb-8 uppercase text-brandBlue">Công cụ thực thi: Phiếu bàn giao & Checklist</h2>
+            <div class="grid grid-cols-2 gap-10">
+                <div class="bg-white/90 p-6 rounded-lg shadow-inner build-item">
+                    <h4 class="text-brandBlue font-bold text-xs mb-4 uppercase">Mẫu: Phiếu bàn giao "Hạnh phúc"</h4>
+                    <div class="border-2 border-dashed border-slate-300 p-4 text-[9px] text-slate-600 font-mono">
+                        <p>NGƯỜI GIAO (Sales): .........................</p>
+                        <p>NGƯỜI NHẬN (CVDV): .........................</p>
+                        <p>KHÁCH HÀNG: ..................................</p>
+                        <p>ĐẶC ĐIỂM KH (Lưu ý tâm lý): .................</p>
+                        <p>CAM KẾT: Bảo mật thông tin & Chăm sóc định kỳ.</p>
+                        <div class="mt-4 border-t pt-2 italic text-center">"Trao khách hàng - Gửi niềm tin"</div>
+                    </div>
+                </div>
+                <div class="space-y-4 build-item">
+                    <h4 class="font-bold text-sm uppercase">Hướng dẫn áp dụng:</h4>
+                    <p class="text-xs text-slate-400">1. Sales bắt buộc điền phiếu khi xe rời showroom.</p>
+                    <p class="text-xs text-slate-400">2. CVDV ký nhận và chịu trách nhiệm CSI từ thời điểm đó.</p>
+                    <p class="text-xs text-slate-400">3. Hệ thống phần mềm tự động ghi nhận 1% hoa hồng cho CVDV khi giao dịch hoàn tất.</p>
+                </div>
+            </div>
+            <p class="page-num">Slide 10</p>
+        </div>
+
+        <!-- PHẦN 4: LỘ TRÌNH TRIỂN KHAI & KẾT LUẬN -->
+
+        <!-- SLIDE 11: LỘ TRÌNH 3 GIAI ĐOẠN -->
+        <div class="slide glass-card rounded-3xl" data-bg="https://images.unsplash.com/photo-1506784919141-93504993957f">
+            <h2 class="text-4xl font-oswald font-bold mb-16 text-center uppercase tracking-widest">Lộ trình triển khai 180 ngày</h2>
+            <div class="flex justify-between items-start relative px-10">
+                <div class="absolute top-10 left-20 right-20 h-1 bg-white/10 z-0"></div>
+                <!-- GĐ 1 -->
+                <div class="relative z-10 w-1/4 text-center build-item">
+                    <div class="w-20 h-20 bg-brandBlue rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-black font-bold text-2xl">01</div>
+                    <h4 class="font-bold text-sm uppercase">THÍ ĐIỂM (T+30)</h4>
+                    <p class="text-[10px] text-slate-400 mt-2 px-4">Truyền thông về triết lý Hunter-Farmer. Chọn 3 chi nhánh làm mẫu.</p>
+                </div>
+                <!-- GĐ 2 -->
+                <div class="relative z-10 w-1/4 text-center build-item">
+                    <div class="w-20 h-20 bg-brandOrange rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-black font-bold text-2xl">02</div>
+                    <h4 class="font-bold text-sm uppercase">CHUYỂN ĐỔI (T+90)</h4>
+                    <p class="text-[10px] text-slate-400 mt-2 px-4">Áp dụng mức hoa hồng chuyển đổi (2.5% - 0.5%) để giảm sốc nhân sự.</p>
+                </div>
+                <!-- GĐ 3 -->
+                <div class="relative z-10 w-1/4 text-center build-item">
+                    <div class="w-20 h-20 bg-brandGreen rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-black font-bold text-2xl">03</div>
+                    <h4 class="font-bold text-sm uppercase">CHÍNH THỨC (T+180)</h4>
+                    <p class="text-[10px] text-slate-400 mt-2 px-4">Vận hành full 2% - 1%. Đánh giá hiệu quả CSI và tỷ lệ khách quay lại toàn hệ thống.</p>
+                </div>
+            </div>
+            <p class="page-num">Slide 11</p>
+        </div>
+
+        <!-- SLIDE 12: KẾT LUẬN & KÊU GỌI HÀNH ĐỘNG -->
+        <div class="slide glass-card rounded-3xl text-center" data-bg="https://images.unsplash.com/photo-1519389950473-47ba0277781c">
+            <h2 class="text-5xl font-oswald font-bold mb-8 uppercase build-item">TƯƠNG LAI THUỘC VỀ <br> <span class="text-brandOrange">SỰ LIÊN KẾT</span></h2>
+            <p class="text-xl text-slate-300 max-w-3xl mx-auto mb-12 leading-relaxed build-item">
+                "Việc cắt 1% hoa hồng không phải là bài toán trừ, mà là bài toán nhân. Nhân niềm tin của khách hàng, nhân hiệu suất của Sales và nhân sự tận tâm của đội ngũ dịch vụ."
+            </p>
+            <div class="flex gap-4 justify-center build-item">
+                <button onclick="showMessage('Đang xuất bản chiến lược...')" class="bg-brandOrange hover:bg-orange-600 text-white px-10 py-4 rounded-full font-bold uppercase tracking-widest transition-all">Phê duyệt Triển khai</button>
+                <button class="border border-white/20 hover:bg-white/10 text-white px-10 py-4 rounded-full font-bold uppercase tracking-widest transition-all">Thảo luận thêm</button>
+            </div>
+            <p class="page-num">Slide 12</p>
+        </div>
+
+    </div>
+
+    <!-- UI Overlay Elements -->
+    <div id="ui-controls" class="ui-element fixed bottom-10 left-0 right-0 flex justify-center items-center gap-12 z-50">
+        <button id="prevBtn" class="btn-control" title="Slide trước">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        
+        <div class="flex items-center gap-4 bg-white/10 px-6 py-2 rounded-full backdrop-blur-md border border-white/10">
+            <span id="slideCounter" class="text-brandOrange font-bold font-oswald text-sm">1 / 12</span>
+            <div id="progressBar" class="w-32 h-1 bg-white/10 rounded-full overflow-hidden">
+                <div id="progressFill" class="h-full bg-brandOrange transition-all duration-300" style="width: 8.3%;"></div>
+            </div>
+        </div>
+
+        <button id="nextBtn" class="btn-control" title="Slide sau">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+    </div>
+
+    <!-- Quick Tool Dock -->
+    <div class="ui-element fixed bottom-10 right-10 flex gap-4 z-50">
+        <button onclick="toggleFullscreen()" class="btn-control text-[10px] font-bold" title="Toàn màn hình (F)">F</button>
+        <button onclick="toggleSpeakerMode()" class="btn-control text-[10px] font-bold" title="Chế độ diễn giả (P)">P</button>
+        <button onclick="exportPDF()" class="btn-control text-[10px] font-bold" title="Xuất PDF">PDF</button>
+    </div>
+
+    <footer class="fixed bottom-2 left-10 text-[9px] text-white/20 italic z-50 uppercase tracking-widest">
+        Bản quyền thuộc Rosie Đào Hạnh Giang CEO Build Talents
+    </footer>
+
+    <script>
+        // State
+        let currentSlide = 0;
+        let currentBuildStep = -1;
+        const slides = document.querySelectorAll('.slide');
+        const bgImage = document.getElementById('bg-image');
+        let chart;
+
+        // Message Box
+        function showMessage(msg) {
+            const box = document.getElementById('message-box');
+            box.innerText = msg;
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 4000);
+        }
+
+        // Navigation
+        function updatePresentation() {
+            slides.forEach((s, i) => {
+                s.classList.toggle('active', i === currentSlide);
+                if (i === currentSlide) {
+                    const bg = s.getAttribute('data-bg');
+                    if (bg) bgImage.style.backgroundImage = `linear-gradient(rgba(26, 35, 126, 0.85), rgba(5, 5, 5, 0.95)), url('${bg}')`;
+                    
+                    // Reset build steps
+                    const buildItems = s.querySelectorAll('.build-item');
+                    buildItems.forEach(item => item.classList.remove('visible'));
+                    currentBuildStep = -1;
+                }
+            });
+
+            document.getElementById('slideCounter').innerText = `${currentSlide + 1} / ${slides.length}`;
+            document.getElementById('progressFill').style.width = `${((currentSlide + 1) / slides.length) * 100}%`;
+
+            // Chart Logic
+            if (currentSlide === 6) { setTimeout(initChart, 500); }
+        }
+
+        function next() {
+            const currentSlideEl = slides[currentSlide];
+            const buildItems = currentSlideEl.querySelectorAll('.build-item');
+            
+            if (currentBuildStep < buildItems.length - 1) {
+                currentBuildStep++;
+                buildItems[currentBuildStep].classList.add('visible');
+            } else if (currentSlide < slides.length - 1) {
+                currentSlide++;
+                updatePresentation();
+            }
+        }
+
+        function prev() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updatePresentation();
+            }
+        }
+
+        // Event Listeners
+        document.getElementById('nextBtn').addEventListener('click', next);
+        document.getElementById('prevBtn').addEventListener('click', prev);
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') next();
+            if (e.key === 'ArrowLeft') prev();
+            if (e.key === 'f') toggleFullscreen();
+            if (e.key === 'p') toggleSpeakerMode();
+            if (e.key === 's') toggleSpotlight(true);
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 's') toggleSpotlight(false);
+        });
+
+        // Spotlight
+        const spot = document.getElementById('spotlight');
+        function toggleSpotlight(on) { spot.style.opacity = on ? '1' : '0'; }
+        window.addEventListener('mousemove', (e) => {
+            spot.style.background = `radial-gradient(circle 200px at ${e.clientX}px ${e.clientY}px, transparent 0%, rgba(0,0,0,0.96) 100%)`;
+        });
+
+        // Fullscreen Fix
+        async function toggleFullscreen() {
+            try {
+                if (!document.fullscreenElement) {
+                    await document.documentElement.requestFullscreen();
+                } else {
+                    await document.exitFullscreen();
+                }
+            } catch (err) {
+                showMessage("Lỗi: Không thể vào chế độ toàn màn hình. Vui lòng nhấn F11.");
+            }
+        }
+
+        // Speaker Mode
+        function toggleSpeakerMode() {
+            const notes = slides[currentSlide].getAttribute('data-notes') || "Khuyến nghị: Nhấn mạnh vào tầm quan trọng của sự phối hợp liên phòng ban.";
+            const win = window.open("", "SpeakerNotes", "width=500,height=600");
+            if (win) {
+                win.document.body.innerHTML = `
+                    <style>
+                        body { font-family: 'Inter', sans-serif; background: #0a0a0a; color: #eee; padding: 30px; }
+                        h2 { color: #FF9800; font-family: 'Oswald'; border-bottom: 1px solid #333; padding-bottom: 10px; }
+                        .note-box { font-size: 1.3rem; line-height: 1.6; color: #ccc; }
+                        .timer { font-size: 0.8rem; color: #666; margin-top: 20px; text-align: right; }
+                    </style>
+                    <h2>DIỄN GIẢ TRÌNH BÀY (SLIDE ${currentSlide + 1})</h2>
+                    <div class="note-box">${notes}</div>
+                    <div class="timer">Thời gian: ${new Date().toLocaleTimeString()}</div>
+                `;
+            } else {
+                showMessage("Vui lòng cho phép Pop-up để mở chế độ diễn giả.");
+            }
+        }
+
+        // Charting
+        function initChart() {
+            const ctx = document.getElementById('incomeChart').getContext('2d');
+            if (chart) chart.destroy();
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['200M', '500M', '1B', '1.5B', '2B', '3B'],
+                    datasets: [{
+                        label: 'Thưởng 1% (Triệu VNĐ)',
+                        data: [2, 5, 10, 15, 20, 30],
+                        borderColor: '#009688',
+                        backgroundColor: 'rgba(0, 150, 136, 0.2)',
+                        borderWidth: 4,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#FF9800'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: 'rgba(255,255,255,0.5)' } },
+                        x: { grid: { display: false }, ticks: { color: 'rgba(255,255,255,0.5)' } }
+                    }
+                }
+            });
+        }
+
+        document.getElementById('revSlider').addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            document.getElementById('revVal').innerText = (val * 1000000).toLocaleString() + " VNĐ";
+            const comm = val * 0.01;
+            document.getElementById('commissionVal').innerText = comm.toFixed(1) + " TRIỆU";
+            if (chart) {
+                chart.data.datasets[0].data = chart.data.datasets[0].data.map((v, i) => (val/1000) * (i+1) * 5);
+                chart.update();
+            }
+        });
+
+        async function exportPDF() {
+            showMessage("Đang tạo tệp tin PDF chất lượng cao...");
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('l', 'mm', 'a4');
+            const stage = document.getElementById('presentation-stage');
+            const canvas = await html2canvas(stage);
+            pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 10, 10, 280, 190);
+            pdf.save("Chien_Luoc_Tai_Cau_Truc_Luong_2024.pdf");
+        }
+
+        // Focus Mode
+        let uiTimeout;
+        window.addEventListener('mousemove', () => {
+            document.getElementById('ui-controls').style.opacity = '1';
+            clearTimeout(uiTimeout);
+            uiTimeout = setTimeout(() => { document.getElementById('ui-controls').style.opacity = '0.1'; }, 4000);
+        });
+
+        // Initialize
+        updatePresentation();
+    </script>
+</body>
+</html>
